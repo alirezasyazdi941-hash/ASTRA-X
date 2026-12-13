@@ -17,6 +17,7 @@
     <style>
       html,body{margin:0;height:100%;background:#030712;color:#e2e8f0;font-family:system-ui,sans-serif}
       #astra-boot{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;font-size:15px;letter-spacing:.05em;pointer-events:none}
+      #root:not(:empty) + #astra-boot{display:none}
       #astra-err{position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;max-height:40%;overflow:auto;background:#7f1d1d;color:#fff;font:12px/1.5 monospace;padding:8px 10px;border-radius:8px;display:none;white-space:pre-wrap;direction:ltr}
     </style>
     <script>
@@ -55,9 +56,9 @@
     </script>
   </head>
   <body>
+    <div id="root"></div>
     <div id="astra-boot">ASTRA-X · loading…</div>
     <div id="astra-err"></div>
-    <div id="root"></div>
     <script type="module" src="./index.js?v=2"></script>
   </body>
 </html>

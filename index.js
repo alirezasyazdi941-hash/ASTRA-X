@@ -1,11 +1,8 @@
-import * as xb from 'xrblocks';
 import { KHUZESTAN_REGIONS } from './regions.js';
 import { fetchAirQualityAdapter, fetchHistoricalAdapter, fetchNasaEonetAdapter, fetchNasaPowerAdapter, fetchWeatherAdapter, } from './dataEngine.js';
 import { evaluateAndCorrectForecast } from './forecastEngine.js';
 import { analyzeDrought, analyzeDust, analyzeExtendedOutlook, analyzeFire, analyzeHeat, analyzeVegetationAndLand, analyzeWaterAndWetlands, } from './scientificEngine.js';
 import { MissionControlHUD } from './MissionControlHUD.js';
-import { EarthGlobeScript } from './EarthGlobeScript.js';
-import { SpatialControlDeck } from './SpatialControlDeck.js';
 class AstraXOrchestrator {
     constructor(rootEl) {
         this.activeLoadToken = 0;
@@ -29,39 +26,54 @@ class AstraXOrchestrator {
             loading: true,
             error: null,
         };
-        this.globeScript = new EarthGlobeScript((region) => void this.selectRegion(region), (lat, lon) => void this.selectCustomCoordinates(lat, lon));
-        this.spatialDeck = new SpatialControlDeck((region) => void this.selectRegion(region));
+        // 3D/XR layer is optional: loaded lazily so the dashboard still works if the CDN is blocked.
+        this.globeScript = null;
+        this.spatialDeck = null;
         this.hud = new MissionControlHUD(rootEl, this.state, {
             onSelectRegion: (region) => void this.selectRegion(region),
             onSelectCoordinates: (lat, lon) => void this.selectCustomCoordinates(lat, lon),
             onRefreshData: () => void this.loadRegionData(this.state.region),
             onToggleSpatialCards: (visible) => {
-                this.spatialDeck.setSpatialCardsVisible(visible);
+                this.spatialDeck?.setSpatialCardsVisible(visible);
                 this.hud.setSpatialCardsVisibleState(visible);
             },
             onLanguageChange: (lang) => {
-                this.spatialDeck.updateFromState(this.state, lang);
+                this.spatialDeck?.updateFromState(this.state, lang);
             },
         });
     }
-    mountXR() {
-        const options = new xb.Options();
-        options.enableVR();
-        options.enableReticles();
-        options.setAppTitle('ASTRA-X');
-        options.setAppDescription('Khuzestan Earth & Weather Intelligence');
-        options.xrButton.showEnterSimulatorButton = true;
-        options.xrButton.startSimulatorText = '3D XR Simulator';
-        xb.add(this.globeScript);
-        xb.add(this.spatialDeck);
-        void xb.init(options);
+    async mountXR() {
+        try {
+            const xb = await import('xrblocks');
+            const { EarthGlobeScript } = await import('./EarthGlobeScript.js');
+            const { SpatialControlDeck } = await import('./SpatialControlDeck.js');
+            this.globeScript = new EarthGlobeScript((region) => void this.selectRegion(region), (lat, lon) => void this.selectCustomCoordinates(lat, lon));
+            this.spatialDeck = new SpatialControlDeck((region) => void this.selectRegion(region));
+            const options = new xb.Options();
+            options.enableVR();
+            options.enableReticles();
+            options.setAppTitle('ASTRA-X');
+            options.setAppDescription('Khuzestan Earth & Weather Intelligence');
+            options.xrButton.showEnterSimulatorButton = true;
+            options.xrButton.startSimulatorText = '3D XR Simulator';
+            xb.add(this.globeScript);
+            xb.add(this.spatialDeck);
+            void xb.init(options);
+            if (!this.state.loading) {
+                this.spatialDeck?.updateFromState(this.state, this.hud.getLanguage());
+            }
+        }
+        catch (err) {
+            console.warn('XR layer failed to load; dashboard continues without 3D globe.', err);
+            if (window.__astraShowError) window.__astraShowError('3D/XR layer: ' + (err && err.message ? err.message : err), true);
+        }
     }
     async start() {
-        this.mountXR();
+        void this.mountXR();
         await this.loadRegionData(this.state.region);
     }
     async selectRegion(region) {
-        this.globeScript.selectRegion(region);
+        this.globeScript?.selectRegion(region);
         await this.loadRegionData(region);
     }
     async selectCustomCoordinates(lat, lon) {
@@ -78,8 +90,8 @@ class AstraXOrchestrator {
             descriptionEn: 'User-selected coordinate queried via live adapters.',
             descriptionFa: 'مختصات انتخاب‌شده توسط کاربر با دریافت داده زنده.',
         };
-        this.globeScript.placeCustomMarker(lat, lon);
-        this.globeScript.focusOnLatLon(lat, lon);
+        this.globeScript?.placeCustomMarker(lat, lon);
+        this.globeScript?.focusOnLatLon(lat, lon);
         await this.loadRegionData(customRegion);
     }
     async loadRegionData(region) {
@@ -169,7 +181,7 @@ class AstraXOrchestrator {
                 error: null,
             };
             this.hud.setState(this.state);
-            this.spatialDeck.updateFromState(this.state, this.hud.getLanguage());
+            this.spatialDeck?.updateFromState(this.state, this.hud.getLanguage());
         }
         catch (error) {
             if (token !== this.activeLoadToken)

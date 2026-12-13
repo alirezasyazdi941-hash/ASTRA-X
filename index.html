@@ -30,6 +30,7 @@
       };
       window.addEventListener('error', function (e) {
         var t = e.target;
+        if (t && t.tagName === 'IMG') return; // map tiles may be blocked on some networks; not fatal
         var m = (t && t !== window && (t.src || t.href))
           ? 'failed to load ' + (t.src || t.href)
           : (e.message || 'unknown error') + (e.filename ? ' @ ' + e.filename.split('/').pop() + ':' + e.lineno : '');

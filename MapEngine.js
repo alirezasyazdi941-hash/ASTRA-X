@@ -121,7 +121,7 @@ export class KhuzestanMapEngine {
         </svg>
         ${this.showGibsLayer
             ? `<div class="gibs-tile-preview">
-                <img src="${gibsSampleUrl}" alt="${layer.nameEn}" referrerpolicy="no-referrer" />
+                <img src="${gibsSampleUrl}" alt="${layer.nameEn}" referrerpolicy="no-referrer" loading="lazy" onerror="this.style.display='none';this.insertAdjacentHTML('afterend','<div style=&quot;padding:10px;font-size:12px;color:#94a3b8&quot;>NASA GIBS tile unreachable from this network (VPN may be needed)</div>');this.onerror=null;" />
                 <div class="gibs-tile-meta">
                   <strong>${isFa ? layer.nameFa : layer.nameEn}</strong>
                   <span>${layer.provider} | ${this.satelliteDate} | Z${zoom}/${tileX}/${tileY}</span>
